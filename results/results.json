@@ -1,0 +1,14 @@
+{
+  "gap_example": 0.03125,
+  "bias_7bit": -0.06811,
+  "bias_10bit": -0.0002584,
+  "bias_23bit": 5.698e-09,
+  "deadband_7bit": 0.09124,
+  "deadband_10bit": 0.01141,
+  "steps_f64": 145.5,
+  "steps_7bit": 384.0,
+  "steps_10bit": 143.0,
+  "steps_23bit": 145.5,
+  "cap_7bit": 1.0,
+  "cap_10bit": 0.0
+}

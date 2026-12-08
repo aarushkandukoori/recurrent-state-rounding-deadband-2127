@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rounding dead bands in a toy recurrent state</title>
+<style>
+body{font:17px/1.55 Georgia,serif;max-width:760px;margin:2.2rem auto;padding:0 1rem;color:#111}
+h1{font-size:1.7rem;margin-bottom:.2rem}h2{font-size:1.15rem;margin-top:2rem;border-bottom:1px solid #ccc}
+table{border-collapse:collapse}td{border:1px solid #bbb;padding:.25rem .6rem;font:15px ui-monospace,Menlo,monospace}
+img,video{max-width:100%;height:auto}.note{background:#f4f4f4;padding:.7rem 1rem;border-left:4px solid #999}
+a{color:#0b4f9c}footer{margin-top:2.5rem;color:#555;font-size:.9rem}
+</style></head><body>
+<h1>Rounding dead bands in a toy recurrent state</h1>
+<p>A scalar toy recurrence, stored at 7, 10 or 23 mantissa bits with round to nearest, shows small updates being erased so the state stalls short of its target, and how that dead band changes with decay and input noise.</p>
+<p class="note">A small toy illustration on synthetic data. Inspired by Weng et al., Lost in Rounding: bf16 Recurrent State Makes Hybrid Reasoning Models Think Longer (arXiv:2611.12127).
+It is not a reproduction of that paper and does not use its data or results.</p>
+<h2>What the demo does</h2><p>A toy illustration on synthetic data. A scalar state h_t = a*h_{t-1} + (1-a)*x_t is computed in float64 and then stored with 7, 10 or 23 mantissa bits (the widths of bf16, fp16 and fp32) using round to nearest. It is compared with a float64 run on the same inputs. Panel A shows paths from below and above the target at 1 - a = 1/32. Panel B plots the relative bias against the decay gap, next to a noise-free dead band formula. Panel C shows how input noise changes the bias. The script also prints a rough stand-in for output length: steps to reach 99% of the target, with a cap. It runs in a few seconds on plain Python 3. It uses matplotlib if installed and a built-in PNG writer otherwise, so no packages are needed.</p>
+<h2>What it showed (synthetic data, one toy setup)</h2>
+<table><tr><td>Example decay gap (1 - a)</td><td>0.03125</td></tr><tr><td>Relative bias, 7 mantissa bits (fraction of target)</td><td>-0.06811</td></tr><tr><td>Relative bias, 10 mantissa bits (fraction of target)</td><td>-0.0002584</td></tr><tr><td>Relative bias, 23 mantissa bits (fraction of target)</td><td>5.698e-09</td></tr><tr><td>Noise-free dead band, 7 bits (fraction of target)</td><td>0.09124</td></tr><tr><td>Noise-free dead band, 10 bits (fraction of target)</td><td>0.01141</td></tr><tr><td>Median steps to 99% of target, float64 (steps)</td><td>145.5</td></tr><tr><td>Median steps to 99% of target, 7 bits (steps)</td><td>384.0</td></tr><tr><td>Median steps to 99% of target, 10 bits (steps)</td><td>143.0</td></tr><tr><td>Median steps to 99% of target, 23 bits (steps)</td><td>145.5</td></tr><tr><td>Share of runs hitting the step cap, 7 bits</td><td>1.0</td></tr><tr><td>Share of runs hitting the step cap, 10 bits</td><td>0.0</td></tr></table>
+<ul><li>In this toy run at 1 - a = 1/32 with input noise sigma 0.01, the state stored at 7 mantissa bits ended with a relative bias of -0.06811, compared with -0.00026 at 10 bits and +0.00000 at 23 bits.</li><li>The noise-free dead band formula gives 0.0912 of the target at 7 bits and 0.0114 at 10 bits, so the 7-bit band is much wider in this simple setup.</li><li>The 7-bit state never reached 99% of the target within the 384 step cap (cap rate 1.00), while the float64 run took a median of 145.5 steps and the 10-bit run took 143.0.</li><li>Input noise shrank the 7-bit bias in the sweep, from -0.0876 at sigma 0.001 to +0.0000 at sigma 0.1, which fits the idea that noise can push updates past the rounding step.</li></ul>
+<p><img src="figure.png" alt="Figure from the demo run (synthetic data)"></p>
+
+<h2>Limits</h2><ul><li>This is a toy illustration on synthetic data the script generates. It uses a single scalar state, not a real model or the paper&#x27;s data.</li><li>It looks at one example decay gap and a small noise sweep, and the output does not report how many random seeds were used, so the numbers may shift with other settings.</li><li>It is not a test of the paper&#x27;s method or results. Steps to 99% of the target is only a rough stand-in for output length.</li></ul>
+<h2>A small project we could try</h2>
+<p><strong>A rounding-specific score for finding sensitive recurrent heads</strong>. Under bf16 round-to-nearest state, can the per-head fraction of steps where rounding erases the state update rank heads by their effect on output length better than decay octiles or teacher-forced KL?</p>
+<ol><li>Week 1: extend the toy to vector heads with a spread of decays and define a per-head erased-update rate.</li><li>Week 2: log that rate per head on one small open hybrid model with bf16 state over a few hundred math prompts.</li><li>Week 3: compare the head ranking with decay octiles and teacher-forced KL on the same prompts and traces.</li><li>Week 4: keep only the top-ranked heads in FP32, measure output length and cap rate, and write a short note.</li></ol>
+<p><a href="proposal.pdf">Proposal as a one-page PDF</a></p>
+<h2>Code</h2><p><a href="https://github.com/aarushkandukoori/recurrent-state-rounding-deadband-2127">https://github.com/aarushkandukoori/recurrent-state-rounding-deadband-2127</a> (MIT license). Run it with
+<code>python3 src/run_demo.py</code>.</p>
+<footer>Made by Aarush Kandukoori, Carnegie Mellon University. Contact: akanduko@andrew.cmu.edu</footer>
+</body></html>
